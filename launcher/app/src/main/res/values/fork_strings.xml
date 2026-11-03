@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for this fork's additions (Continue watching, the market and weather strip). English only. -->
+<resources>
+    <string name="cw_new_episode" translatable="false">New episode</string>
+    <string name="cw_watched" translatable="false">%1$d%% watched</string>
+    <string name="showcase_photo_credit" translatable="false">Photo: %1$s · %2$s</string>
+    <string name="showcase_portrait_credit" translatable="false">Portrait: %1$s</string>
+    <string name="showcase_name" translatable="false">Showcase</string>
+    <string name="fork_greet_noon" translatable="false">Good noon</string>
+    <string name="fork_greet_night_owl" translatable="false">Night owl</string>
+    <string name="showcase_quote_credit" translatable="false">Quote: Wikiquote</string>
+    <string name="day_card_chip" translatable="false">Today · %1$s</string>
+    <string name="day_card_title" translatable="false">Today is %1$s</string>
+    <string name="showcase_image_credit" translatable="false">Image: %1$s</string>
+</resources>

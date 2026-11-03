@@ -1,0 +1,36 @@
+# Screensaver photos (ShowcaseDream): place|author|license|Commons file (URL-encoded).
+# Wikimedia Commons featured pictures, chosen by github.com/samuel-fonseca/google-tv-home (MIT, launcher/WALLPAPERS.md).
+# Each is shown with its place, author and licence. Fetched once from Special:FilePath at 1920 px and cached on the TV.
+Lake Louise, Canada|Chensiyuan|CC BY-SA 4.0|1_lake_louise_pano_2019.jpg
+Lake Sils, Switzerland|Hansueli Krapf|CC BY-SA 3.0|2011-08-01_10-31-42_Switzerland_Segl-Maria.jpg
+Spullersee, Austria|Böhringer Friedrich|CC BY-SA 3.0 at|2015_Spullersee_im_Lechquellengebirge.jpg
+Lago do Cuniã, Brazil|RodrigoErse|CC BY-SA 4.0|Aurora_amaz%C3%B4nica_no_Lago_do_Cuni%C3%A3.jpg
+Kathleen Lake, Yukon|Jakub Fryš|CC BY-SA 4.0|Evening_on_Kathleen_Lake.jpg
+Loch Tummel, Scotland|Eric Kilby|CC BY-SA 4.0|Foggy_Reflections_-_Loch_Tummel.jpg
+Pic du Midi d'Ossau, France|Myrabella|CC BY-SA 3.0|Gentau_Pic_du_Midi_Ossau.jpg
+Tennfjorden, Norway|Ximonic (Simo Räsänen)|CC BY-SA 3.0|Afternoon_at_Tennfjorden,_Raftsundet,_Hinn%C3%B8ya,_Norway,_2015_September.jpg
+Dzükou Valley, India|Samudra Bikash Hazarika / UnpetitproleX|CC BY-SA 4.0|Breathtaking_beauty_of_Dzukou_Valley_in_Manipur-Nagaland_border_(edit).jpg
+Breiðamerkurjökull, Iceland|Jakub Hałun|CC BY 4.0|Brei%C3%B0amerkurj%C3%B6kull_glacier,_Iceland,_20240719_1427_2618.jpg
+Flatirons, Colorado|Tyler Cipriani|CC BY-SA 4.0|Flatirons_Sunrise.jpg
+Gullmarsskogen, Sweden|W.carter|CC0|Beech_and_ferns_in_Gullmarsskogen.jpg
+Birch wood, Belarus|George Chernilevsky|Public domain|Birchwood_Slavnoe_2012_G1.jpg
+Mount Shasta, California|Radomianin|CC BY-SA 4.0|Mount_Shasta,_Lake_Siskiyou,_SW_view.jpg
+Wilderness|David Marcu|CC0|Alone_in_the_unspoilt_wilderness_(Unsplash).jpg
+Vallée de Gavarnie, France|Moahim|CC BY-SA 4.0|2019_-_Parc_national_des_Pyrenees_-_Vall%C3%A9e_de_Gavarnie.jpg
+Robson Valley, British Columbia|Jakub Fryš|CC BY-SA 4.0|Mountain_view_in_Robson_valley.jpg
+Fanal laurel forest, Madeira|Dietmar Rabich|CC BY-SA 4.0|Fanal_(Madeira,_Portugal),_Lorbeerwald_--_2025_--_1546.jpg
+Kjeungskjær Lighthouse, Norway|Gordon Leggett|CC BY-SA 4.0|2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse,_S%C3%B8r-Tr%C3%B8ndelag,_Norway.jpg
+Lofoten, Norway|Johannes Groll|CC0|Lofoten,_Norway_(Unsplash).jpg
+Birks of Aberfeldy, Scotland|Eric Kilby|CC BY-SA 4.0|Birks_of_Aberfeldy_(55085667062).jpg
+Cala de la Granadella, Spain|Diego Delso|CC BY-SA 4.0|Cala_de_la_Granadella,_J%C3%A1vea,_Espa%C3%B1a,_2014-07-01,_DD_37.JPG
+Bontecou Lake, New York|Juliancolton|CC BY-SA 4.0|Bontecou_Lake_Milky_Way_panorama.jpg
+Börnste, Germany|Dietmar Rabich|CC BY-SA 4.0|D%C3%BClmen,_B%C3%B6rnste,_Waldweg_--_2015_--_4649.jpg
+Étretat, France|Jörg Braukmann|CC BY-SA 4.0|Falaises_d%27Amont.jpg
+Northern lights, Estonia|Kristian Pikner|CC BY-SA 4.0|Virmalised_17.03.15.jpg
+Roruper Holz, Germany|Dietmar Rabich|CC BY-SA 4.0|D%C3%BClmen,_Rorup,_NSG_Roruper_Holz_--_2021_--_8187-91.jpg
+Elliðaey, Iceland|Diego Delso|CC BY-SA 4.0|Isla_Elli%C3%B0aey,_Islas_Vestman,_Su%C3%B0urland,_Islandia,_2014-08-17,_DD_106.JPG
+Bear Lake, Alaska|Joshua Strang, U.S. Air Force|Public domain|Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg
+Twelve Apostles, Australia|Dietmar Rabich|CC BY-SA 4.0|Princetown_(AU),_Port_Campbell_National_Park,_Twelve_Apostles_--_2019_--_0969.jpg
+Pedra Azul, Brazil|EduardoMSNeves|CC BY-SA 4.0|Pedra_Azul_Milky_Way.jpg
+Second Beach, Washington|King of Hearts|CC BY-SA 4.0|Second_Beach_Olympic_June_2018_008.jpg
+Milky Way, Estonia|Kristian Pikner|CC BY-SA 4.0|Linnutee_-_Milky_Way_(9)_copy.jpg

@@ -1,0 +1,19 @@
+# Screensaver quotes (ShowcaseDream): quote|who|source|English Wikipedia title (for the portrait).
+# Only quotes with a source: the Wikiquote "sourced" sections or the speech's own transcript. Misattributed
+# quotes (many that circulate for Jobs and Kalam) are left out on purpose. The source is shown when it is a known work.
+Your time is limited, so don't waste it living someone else's life.|Steve Jobs|Stanford commencement address, 2005|Steve_Jobs
+The only way to do great work is to love what you do.|Steve Jobs|Stanford commencement address, 2005|Steve_Jobs
+Stay hungry. Stay foolish.|Steve Jobs|Stanford commencement address, 2005, quoting the Whole Earth Catalog|Steve_Jobs
+What a computer is to me is it's the most remarkable tool that we have ever come up with. It's the equivalent of a bicycle for our minds.|Steve Jobs|Memory & Imagination, 1990|Steve_Jobs
+You have to dream before your dreams can come true.|A. P. J. Abdul Kalam|Wings of Fire, 1999|A._P._J._Abdul_Kalam
+Dream is not that which you see while sleeping; it is something that does not let you sleep.|A. P. J. Abdul Kalam|Wings of Fire, 1999|A._P._J._Abdul_Kalam
+Total commitment is the common denominator among all successful men and women.|A. P. J. Abdul Kalam|Wings of Fire, 1999|A._P._J._Abdul_Kalam
+Man needs his difficulties because they are necessary to enjoy success.|A. P. J. Abdul Kalam|Wings of Fire, 1999|A._P._J._Abdul_Kalam
+Climbing to the top demands strength, whether to the top of Mount Everest or to the top of your career.|A. P. J. Abdul Kalam|Wings of Fire, 1999|A._P._J._Abdul_Kalam
+The best way to predict the future is to invent it.|Alan Kay|Xerox PARC, 1971|Alan_Kay
+A change in perspective is worth 80 IQ points.|Alan Kay||Alan_Kay
+Your most unhappy customers are your greatest source of learning.|Bill Gates|Business @ the Speed of Thought, 1999|Bill_Gates
+We need to ask ourselves not only what computers can do, but what computers should do.|Satya Nadella||Satya_Nadella
+I've always been more interested in the future than in the past.|Grace Hopper||Grace_Hopper
+Our assets walk out of the door each evening. We have to make sure that they come back the next morning.|N. R. Narayana Murthy||N._R._Narayana_Murthy
+The development of the nation is intimately linked with understanding and application of science and technology by its people.|Vikram Sarabhai||Vikram_Sarabhai

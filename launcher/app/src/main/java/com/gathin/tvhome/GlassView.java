@@ -44,8 +44,12 @@ public class GlassView extends View {
         setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
+    /** This fork's light theme: what setAccent(0) means instead of white (0 keeps white). */
+    static int defaultAccent = 0;
+
     /** Tints the rim and the outer glow; 0 restores the plain white glass. */
     void setAccent(int argb) {
+        if (argb == 0) argb = defaultAccent;
         if (argb == 0) {
             glowRgb = 0xFFFFFF;
             glowAlpha = 0x30;

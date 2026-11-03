@@ -18,23 +18,46 @@
     <!-- Apps pinned to the dock row at the bottom, in this order. Missing apps are skipped. -->
     <string-array name="dock_apps">
         <item>com.netflix.ninja</item>
-        <item>com.amazon.amazonvideo.livingroom</item>
-        <item>com.google.android.youtube.tv</item>
         <item>in.startv.hotstar</item>
+        <item>com.google.android.youtube.tv</item>
+        <item>com.graymatrix.did</item>
     </string-array>
     <!-- With fewer dock_apps than columns (or a dock app that is not installed), the free dock slots take
          the first grid apps, so the dock never shows a gap. false leaves them empty (#162); a theme can
          set "fill_dock": false. -->
     <bool name="fill_dock">true</bool>
 
+    <!-- This fork: a Continue watching row between the top bar and the dock, read from Android TV's Watch Next
+         table (needs READ_TV_LISTINGS, granted by work/build-and-install.sh, and INTERNET for the posters). -->
+    <bool name="continue_watching">true</bool>
+    <!-- This fork: the weather (Open-Meteo, at latitude/longitude below), the Nifty 50 and the S&P 500 at the top
+         right of Home, a sun or moon before the greeting, and the light theme from sunrise to sunset. -->
+    <bool name="top_strip">true</bool>
+    <!-- This fork: a morning song first in Continue watching from 06:00 to 10:00 (MorningSong), until it is played or
+         something else has been watched for over 15 minutes that morning. OK plays it in YouTube. -->
+    <bool name="morning_song">false</bool>
+    <string name="morning_song_video" translatable="false"></string>
+    <string name="morning_song_list" translatable="false"></string>
+    <string name="morning_song_title" translatable="false"></string>
+    <string name="morning_song_label" translatable="false"></string>
+    <!-- This fork: a dinner-time show first in Continue watching from 19:00 to 22:00 (MorningSong), until it is opened
+         from the card that evening. OK opens the title in Netflix. -->
+    <bool name="dinner_show">false</bool>
+    <string name="dinner_show_title" translatable="false"></string>
+    <string name="dinner_show_label" translatable="false"></string>
+    <string name="dinner_show_poster" translatable="false"></string>
+    <string name="dinner_show_intent" translatable="false"></string>
+    <string name="weather_city" translatable="false"></string>
+
     <!-- Apps never shown as tiles (e.g. the Live TV app, which the Inputs menu already covers). -->
     <string-array name="hidden_apps">
-        <item>com.mediatek.wwtv.tvcenter</item>
-        <item>com.mitv.gallery</item>
+        <item>com.sony.dtv.tvxlauncher.programguide</item>
+        <item>com.sony.dtv.tvxlauncher.titlelist</item>
+        <item>com.sony.dtv.smarthomesettings</item>
     </string-array>
 
     <!-- The TV's Live TV / tuner app, offered at the end of the Inputs menu. Leave empty to omit. -->
-    <string name="live_tv_package" translatable="false">com.mediatek.wwtv.tvcenter</string>
+    <string name="live_tv_package" translatable="false"></string>
 
     <!-- Open the Live TV app above the first time Home comes up after the TV is switched on, for sets that are
          mostly used for broadcast TV. Once per boot: Home after that stays Home. Can also be set with
@@ -265,6 +288,10 @@
 
     <!-- A name after the greeting: "Mr. Trịnh" shows GOOD MORNING, MR. TRỊNH. Empty: the greeting alone. -->
     <string name="greeting_name" translatable="false"></string>
+    <!-- This fork: names that roll after the greeting ("GOOD EVENING, ASHA"), one every 10 seconds, rolling upwards.
+         Empty: greeting_name above, or the greeting alone. -->
+    <string-array name="greeting_names" translatable="false">
+    </string-array>
     <!-- The greeting above the clock ("Good evening"). false hides it. Can also be set with "show_greeting" in a theme. -->
     <bool name="show_greeting">true</bool>
     <!-- The date and the line between the clock and the date in the clock's full white instead of dimmed. Can also be
@@ -314,7 +341,7 @@
     <bool name="reorder_button">false</bool>
     <!-- Wi-Fi and Settings as round icon-only buttons (the network name moves to the talkback description);
          Inputs keeps its label. -->
-    <bool name="icon_only_buttons">false</bool>
+    <bool name="icon_only_buttons">true</bool>
     <!-- The Inputs pill as a round icon button too (the label moves to the talkback description). -->
     <bool name="icon_only_inputs">false</bool>
     <!-- With vpn_pill, the VPN pill as a round icon button too: an open lock on the plain glass button while no VPN is
@@ -328,11 +355,11 @@
     <!-- true colours the Wi-Fi pill's icon green while the TV is online and leaves it white while it is not (dark on
          the focused pill either way), so the connection shows at a glance, also as an icon-only button. Can also be
          set with "wifi_status_color": true in a theme's config.json. -->
-    <bool name="wifi_status_color">false</bool>
+    <bool name="wifi_status_color">true</bool>
     <!-- With wifi_status_color: the icon orange while the TV is connected but Android has not reached the internet
          through it (a hotel or holiday-park Wi-Fi waiting for its login page) and red while it is offline, instead
          of white for both. Can also be set with "wifi_status_warnings": true in a theme's config.json. -->
-    <bool name="wifi_status_warnings">false</bool>
+    <bool name="wifi_status_warnings">true</bool>
     <!-- The app library as a round button in the top bar, beside Settings (app_library must be on too). -->
     <bool name="library_button">false</bool>
     <!-- The App library pill after the last Home row. false hides it while library_button is on, so the top-bar
@@ -352,7 +379,7 @@
     </string-array>
     <!-- The Inputs pill in the top bar, shown when the TV has inputs to list. false hides it for good; what the
          remote's Input button does is unchanged. Can also be set with "show_inputs_pill" in a theme. -->
-    <bool name="show_inputs_pill">true</bool>
+    <bool name="show_inputs_pill">false</bool>
     <!-- The Inputs list shows only HDMI ports and CEC devices that report connected. Empty ports, devices asleep in
          standby (some TVs, TCL among them, report an empty HDMI port as connected-standby, the same state a
          sleeping device has) and the AV jacks fold behind a "More inputs" row that expands the rest. An HDMI row

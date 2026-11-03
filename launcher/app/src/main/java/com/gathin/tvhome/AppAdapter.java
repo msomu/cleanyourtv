@@ -49,6 +49,9 @@ import java.util.Set;
  * (by label), the rest is alphabetical.
  */
 public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+    /** This fork's light theme: the tile names' colour (0 keeps item_app.xml's white). */
+    static int nameColor = 0;
+
 
     interface TileListener {
         void onTileFocused(int position, View card);
@@ -925,6 +928,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             icon = v.findViewById(R.id.icon);
             label = v.findViewById(R.id.label);
             name = v.findViewById(R.id.name);
+            if (nameColor != 0) name.setTextColor(nameColor);   // this fork's light theme
             this.animations = animations;
             this.advancedEffects = advancedEffects;
             this.reducedMotion = reducedMotion;

@@ -143,6 +143,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private AppAdapter adapter;
     private RecyclerView grid;
     private FrameLayout root;
+    /** This fork's Continue watching row (config.xml continue_watching), or null. */
+    private ContinueWatching continueWatching;
+    /** This fork's weather and market strip (config.xml top_strip), or null. */
+    private TopStrip topStrip;
+    /** This fork: the names that roll after the greeting (config.xml greeting_names), or null. */
+    private NameRoller nameRoller;
+    private final BroadcastReceiver screenOff = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) { MorningSong.idle(); }
+    };
+
+    /** This fork: Home was built in the light (day) theme. */
+    private boolean lightTheme;
+    private DockDecoration dockDecoration;
     private WallpaperPlayer wallpaperPlayer;
     private GlassView glass;
     private View ambient;
@@ -454,6 +467,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // This fork: light from sunrise to sunset (DayTheme). Before any tile is bound, which reads its defaults.
+        lightTheme = DayTheme.light(this);
+        DayTheme.prepare(lightTheme);
         setContentView(R.layout.activity_main);
         density = getResources().getDisplayMetrics().density;
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
@@ -681,8 +697,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             public void onChildViewDetachedFromWindow(@NonNull View v) {
             }
         });
-        if (dockRow) grid.addItemDecoration(new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
-                singleRow, cfg.dockBandAll));
+        if (dockRow) {
+            dockDecoration = new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass,
+                    cfg.dockEvenPadding, cfg.dockBand, singleRow, cfg.dockBandAll);
+            grid.addItemDecoration(dockDecoration);
+        }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -695,6 +714,53 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         Order savedOrder = Order.load(Order.file(this));
         adapter.setSavedOrder(Order.ranks(savedOrder, dockApps), Order.docked(savedOrder, dockApps));
         grid.setAdapter(adapter);
+        if (getResources().getBoolean(R.bool.top_strip)) topStrip = new TopStrip(this, root, glass, greeting);
+        // MorningSong: time with the screen off is not time spent watching something else.
+        registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        String[] rollingNames = getResources().getStringArray(R.array.greeting_names);
+        if (rollingNames.length > 0 && cfg.showGreeting) {
+            nameRoller = new NameRoller(greeting, rollingNames);
+            updateGreeting();
+        }
+        if (getResources().getBoolean(R.bool.continue_watching) && !singleRow && dockRow) {
+            continueWatching = new ContinueWatching(this, root, ambient, glass, new ContinueWatching.Host() {
+                @Override public void onContinueFocused(String title) {
+                    hideGlass();
+                    ambient.animate().cancel();
+                    ambient.animate().alpha(0f).setDuration(250).start();
+                    // The shelf above the dock names the focused title; it keeps the place the dock gave it.
+                    if (heroShown) {
+                        hero.animate().cancel();
+                        heroName.setText(title);
+                        hero.setTranslationX(0f);
+                        hero.animate().alpha(1f).setDuration(180).start();
+                    }
+                }
+
+                @Override public void onContinueUp() {
+                    leaveContinueWatching();
+                    // The top bar keeps the dock's shelf, as it does coming up from the dock.
+                    if (heroShown && lastFocused % COLUMNS < adapter.appCount()) {
+                        heroName.setText(adapter.labelAt(lastFocused % COLUMNS));
+                    }
+                    (btnInputs.getVisibility() == View.VISIBLE ? btnInputs : firstTopButton()).requestFocus();
+                }
+
+                @Override public void onContinueDown() {
+                    leaveContinueWatching();
+                    focusTile(lastFocused % COLUMNS);
+                }
+
+                /** The poster goes and the dock app's glow comes back (onContinueFocused faded it out). */
+                private void leaveContinueWatching() {
+                    continueWatching.onFocusLeft();
+                    if (ambientGlow) {
+                        ambient.animate().cancel();
+                        ambient.animate().alpha(1f).setDuration(400).start();
+                    }
+                }
+            });
+        }
 
         // tvOS layout: push the dock row towards the bottom of the screen, leaving room for
         // rows_below_dock grid rows under it; the rest of the grid stays below until you press Down.
@@ -897,6 +963,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                // Continue watching sits between the top bar and the dock.
+                if (continueWatching != null && continueWatching.hasItems()) {
+                    continueWatching.focus();
+                    return true;
+                }
                 // Back to the dock tile Up came from, not wherever the focus finder lands.
                 focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
                 return true;
@@ -965,6 +1036,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (savedInstanceState == null && !openLauncherSettingsIfAsked(getIntent()) && !openLibraryIfAsked(getIntent())) {
             openInputsIfAsked(getIntent());
         }
+        // This fork's light theme, last, so every pill is set up before it is recoloured.
+        List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings));
+        pills.addAll(topAppButtons);
+        DayTheme.apply(this, lightTheme, root, heroName, dockDecoration, glass, topStrip, continueWatching,
+                pills.toArray(new View[0]));
+        greetingColor = greeting.getCurrentTextColor();   // the greeting is recoloured with this each minute
+        if (nameRoller != null) nameRoller.recolor();
     }
 
     /**
@@ -1047,6 +1125,26 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        // This fork: am start -n com.gathin.tvhome/.MainActivity --es fork_theme light|dark|auto (DayTheme).
+        String morning = intent == null ? null : intent.getStringExtra("fork_morning");
+        if (morning != null) {
+            if ("reset".equals(morning)) MorningSong.resetToday(this);
+            MorningSong.override = "auto".equals(morning) || "reset".equals(morning) ? null : "on".equals(morning);
+            recreate();
+            return;
+        }
+        String day = intent == null ? null : intent.getStringExtra("fork_day");
+        if (day != null) {
+            DayCards.overrideDay = "today".equals(day) ? null : java.time.LocalDate.parse(day);
+            recreate();
+            return;
+        }
+        String theme = intent == null ? null : intent.getStringExtra("fork_theme");
+        if (theme != null) {
+            DayTheme.override = "auto".equals(theme) ? null : theme;
+            recreate();
+            return;
+        }
         if (openLauncherSettingsIfAsked(intent)) return;
         if (openLibraryIfAsked(intent)) return;
         if (openInputsIfAsked(intent)) return;
@@ -1098,6 +1196,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         restartIdleClock();
         promptsPaused = false;
         if (grid.getAdapter() == null) grid.setAdapter(adapter);   // dropped by onTrimMemory
+        MorningSong.homeBack(this);   // before the row reads whether the morning song still shows
+        if (continueWatching != null) continueWatching.refresh();
+        if (topStrip != null) topStrip.start();
+        if (nameRoller != null) nameRoller.start();
         switch (tileRefresh.onResume(packagesChangedSinceRebuild())) {
             case REBUILD:
                 tilesReady = false;
@@ -1306,6 +1408,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         root.removeCallbacks(showIdleClock);
         endReorder();   // Home or another app while reordering keeps the order so far
         wallpaperPlayer.stop();
+        if (continueWatching != null) continueWatching.stop();
+        MorningSong.homeLeft();
+        if (topStrip != null) topStrip.stop();
+        if (nameRoller != null) nameRoller.stop();
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();
@@ -1322,6 +1428,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (cardPrompt != null) cardPrompt.dismiss();
         if (appLibrary != null) appLibrary.close();
         if (openPopup != null) openPopup.dismiss();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // READ_TV_LISTINGS for Continue watching (normally granted over ADB by work/build-and-install.sh).
+        if (continueWatching != null && grantResults.length > 0
+                && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) continueWatching.refresh();
     }
 
     @Override
@@ -1376,6 +1490,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cancelHoldOk();
         if (gameDay != null) gameDay.shutdown();
         unregisterReceiver(packageReceiver);
+        unregisterReceiver(screenOff);
         if (openOnStartOnWake) unregisterReceiver(wakeReceiver);
         wallpaperPlayer.close();
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
@@ -1793,6 +1908,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     public void onTileFocused(int position, View card) {
+        if (continueWatching != null) {
+            continueWatching.onFocusLeft();
+            continueWatching.setShown(position < COLUMNS);   // the grid scrolls up under the row
+        }
         lastFocused = position;
         lastFocusedKey = adapter.keyAt(position);
         // Focus restored before the first layout (cold start): the tile has no size yet, and the glass
@@ -2449,7 +2568,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     rtlAppGrid, keyCode == KeyEvent.KEYCODE_DPAD_LEFT);
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-            if (position < COLUMNS) return false;          // dock row: let focus move to the top bar
+            if (position < COLUMNS) {
+                // dock row: Continue watching above it when it has cards, else the top bar
+                if (continueWatching == null || !continueWatching.hasItems()) return false;
+                continueWatching.focus();
+                grid.playSoundEffect(SoundEffectConstants.NAVIGATION_UP);
+                return true;
+            }
             target = position - COLUMNS;
         } else {
             int lastRowStart = ((count - 1) / COLUMNS) * COLUMNS;
@@ -2743,12 +2868,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             else if (hour < 22) res = R.string.good_evening;
             else res = R.string.good_night;
         }
+        if (nameRoller != null) res = NameRoller.greetingFor(hour);   // this fork's day parts, noon and night owl
         String festiveGreeting = festive ? festival.greetingText(getResources()) : "";
         if (!festiveGreeting.isEmpty()) {
             greeting.setText(festiveGreeting);
             greeting.setTextColor(liftTowardsWhite(festival.accentColor(), 0.25f));
         } else {
-            greeting.setText(greetingName.isEmpty() ? getString(res)
+            if (nameRoller != null) greeting.setText(getString(res) + ",");   // the name rolls beside it
+            else greeting.setText(greetingName.isEmpty() ? getString(res)
                     : getString(R.string.greeting_with_name, getString(res), greetingName));
             greeting.setTextColor(greetingColor);
         }
