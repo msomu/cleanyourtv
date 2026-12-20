@@ -30,13 +30,75 @@ final class DayCards {
 
     private static LocalDate cachedDay;
     private static long cachedCalendar = -1;
-    private static List<Occasion> cached;
+    private static List<Day> cached;
+
+    /** One day of the outlook: its date, the Tamil date and tithi line (empty without a place), and its occasions. */
+    static final class Day {
+        final LocalDate date;
+        final String tamilDate, detail;
+        final List<Occasion> occasions;
+
+        Day(LocalDate date, String tamilDate, String detail, List<Occasion> occasions) {
+            this.date = date;
+            this.tamilDate = tamilDate;
+            this.detail = detail;
+            this.occasions = occasions;
+        }
+    }
 
     /** Everything today is, festivals first: the cached festival calendar, then the computed lunar days. */
-    static synchronized List<Occasion> today(android.content.Context c) {
+    static List<Occasion> today(android.content.Context c) {
+        return outlook(c).get(0).occasions;
+    }
+
+    /** Today, and with day_outlook tomorrow and the day after too. */
+    static synchronized List<Day> outlook(android.content.Context c) {
         LocalDate d = overrideDay != null ? overrideDay : LocalDate.now();
         long calendar = new java.io.File(c.getFilesDir(), "festivals.ics").lastModified();
         if (d.equals(cachedDay) && calendar == cachedCalendar && cached != null) return cached;
+        boolean three = c.getResources().getBoolean(R.bool.day_outlook);
+        List<Day> days = new ArrayList<>();
+        for (int i = 0; i < (three ? 3 : 1); i++) days.add(three ? full(c, d.plusDays(i)) : new Day(d, "", "", plain(c, d)));
+        String[] birthdays = c.getResources().getStringArray(R.array.birthdays);
+        for (Day day : days) day.occasions.addAll(0, birthdays(day.date, birthdays));
+        cachedDay = d;
+        cachedCalendar = calendar;
+        cached = days;
+        return days;
+    }
+
+    /** The "MM-DD|Name" entries that fall on this day; a malformed one is ignored. */
+    static List<Occasion> birthdays(LocalDate d, String[] entries) {
+        List<Occasion> out = new ArrayList<>();
+        String day = String.format(java.util.Locale.ROOT, "%02d-%02d|", d.getMonthValue(), d.getDayOfMonth());
+        for (String e : entries) {
+            if (!e.startsWith(day) || e.length() == day.length()) continue;
+            String name = e.substring(day.length()).trim();
+            out.add(new Occasion("birthday", name + "\u2019s birthday", "Happy birthday, " + name + "!", "Toy_balloon"));
+        }
+        return out;
+    }
+
+    /** day_outlook: festivals and the great Tamil days, then the monthly and weekly ones they do not already cover. */
+    private static Day full(android.content.Context c, LocalDate d) {
+        List<Occasion> out = new ArrayList<>(Festivals.today(c, d));
+        try {
+            double lat = Double.parseDouble(c.getString(R.string.latitude).trim());
+            double lon = Double.parseDouble(c.getString(R.string.longitude).trim());
+            ZoneId zone = ZoneId.systemDefault();
+            // Chithirai 1 is computed; the calendar's comes from Vishu, which can be a day later.
+            out.removeIf(o -> o.key.equals("puthandu"));
+            List<Occasion> more = new ArrayList<>(TamilDays.great(d, lat, lon, zone));
+            more.addAll(lunar(d, lat, lon, zone));
+            more.addAll(TamilDays.regular(d, lat, lon, zone));
+            for (Occasion o : more) if (!TamilDays.covered(o.key, out)) out.add(o);
+            return new Day(d, TamilDays.date(d, lat, lon, zone), TamilDays.tithiAndStar(d, lat, lon, zone), out);
+        } catch (RuntimeException noPlace) {
+            return new Day(d, "", "", out);
+        }
+    }
+
+    private static List<Occasion> plain(android.content.Context c, LocalDate d) {
         List<Occasion> out = new ArrayList<>(Festivals.today(c, d));
         try {
             double lat = Double.parseDouble(c.getString(R.string.latitude).trim());
@@ -49,9 +111,6 @@ final class DayCards {
         } catch (RuntimeException ignored) {
             // no place configured: festivals only
         }
-        cachedDay = d;
-        cachedCalendar = calendar;
-        cached = out;
         return out;
     }
 

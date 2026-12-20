@@ -12,4 +12,8 @@
     <string name="day_card_chip" translatable="false">Today · %1$s</string>
     <string name="day_card_title" translatable="false">Today is %1$s</string>
     <string name="showcase_image_credit" translatable="false">Image: %1$s</string>
+    <string name="day_outlook_tomorrow" translatable="false">Tomorrow</string>
+    <string name="day_outlook_after" translatable="false">Day after</string>
+    <string name="day_card_title_tomorrow" translatable="false">Tomorrow is %1$s</string>
+    <string name="day_card_title_after" translatable="false">Day after tomorrow is %1$s</string>
 </resources>

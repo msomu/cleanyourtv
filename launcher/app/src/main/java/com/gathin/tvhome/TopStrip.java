@@ -46,6 +46,8 @@ final class TopStrip {
     private boolean running;
     private final TextView occasion;
     private final View topButtons;
+    /** day_outlook: one {day, name, detail} per day, or null when it is off. */
+    private TextView[][] outlook;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -102,7 +104,97 @@ final class TopStrip {
         root.addView(occasion, root.indexOfChild(aboveContent), new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
         topButtons = activity.findViewById(R.id.topButtons);
         root.getViewTreeObserver().addOnGlobalLayoutListener(this::placeOccasion);
+        if (activity.getResources().getBoolean(R.bool.day_outlook)) {
+            occasion.setMaxWidth(dp(350));   // up to the date beside the clock
+            occasion.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            addOutlook(root, aboveContent);
+        }
         update();
+    }
+
+    /** Tomorrow and the day after on the right, between Continue watching and the dock; it rides up with the grid. */
+    private void addOutlook(FrameLayout root, View aboveContent) {
+        LinearLayout panel = new LinearLayout(activity);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setFocusable(false);
+        int[] names = {R.string.day_outlook_tomorrow, R.string.day_outlook_after};   // today is the chip's
+        outlook = new TextView[names.length][];
+        for (int i = 0; i < names.length; i++) {
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setBaselineAligned(true);
+            TextView when = label();
+            when.setText(names[i]);
+            when.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            row.addView(when, new LinearLayout.LayoutParams(dp(92), -2));
+            LinearLayout texts = new LinearLayout(activity);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            TextView name = label();
+            name.setAllCaps(false);
+            name.setSingleLine(true);
+            name.setLetterSpacing(0f);
+            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            TextView detail = label();
+            detail.setAllCaps(false);
+            detail.setSingleLine(true);
+            detail.setLetterSpacing(0.02f);
+            detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            texts.addView(name, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, -2);
+            dlp.topMargin = dp(2);
+            texts.addView(detail, dlp);
+            texts.setBaselineAlignedChildIndex(0);   // only once the child is there
+            row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            if (i > 0) rlp.topMargin = dp(5);
+            panel.addView(row, rlp);
+            outlook[i] = new TextView[]{when, name, detail};
+        }
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(400), -2, Gravity.TOP | Gravity.END);
+        lp.topMargin = dp(264);
+        lp.rightMargin = dp(56);
+        root.addView(panel, root.indexOfChild(aboveContent), lp);
+        // The big name above the dock keeps to the left half.
+        TextView heroName = activity.findViewById(R.id.heroName);
+        heroName.setMaxWidth(dp(410));
+        heroName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        androidx.recyclerview.widget.RecyclerView grid = activity.findViewById(R.id.grid);
+        Runnable follow = () -> {
+            int shift = grid.canScrollVertically(-1) ? grid.computeVerticalScrollOffset() : 0;
+            float alpha = Math.max(0f, 1f - shift / (float) dp(80));
+            if (panel.getTranslationY() != -shift) panel.setTranslationY(-shift);
+            if (panel.getAlpha() != alpha) panel.setAlpha(alpha);
+        };
+        grid.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(androidx.recyclerview.widget.RecyclerView rv, int dx, int dy) { follow.run(); }
+        });
+        // Home rebuilt while scrolled down (sunrise, sunset) restores the grid's place without a scroll.
+        root.getViewTreeObserver().addOnGlobalLayoutListener(follow::run);
+    }
+
+    private static String names(DayCards.Day d) {
+        StringBuilder names = new StringBuilder();
+        for (DayCards.Occasion o : d.occasions) names.append(names.length() > 0 ? " · " : "").append(o.name);
+        return names.toString();
+    }
+
+    private void updateOutlook() {
+        if (outlook == null) return;
+        List<DayCards.Day> days = DayCards.outlook(activity);
+        for (int i = 0; i < outlook.length && i + 1 < days.size(); i++) {
+            DayCards.Day d = days.get(i + 1);
+            String names = names(d);
+            boolean special = names.length() > 0;
+            String weekday = d.date.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH));
+            outlook[i][0].setTextColor(dimColor);
+            outlook[i][1].setText(special ? names : d.tamilDate.isEmpty() ? weekday : d.tamilDate);
+            outlook[i][1].setTextColor(special ? (light ? 0xFF8A4B00 : 0xFFFFD08A) : textColor);
+            outlook[i][2].setText(d.tamilDate.isEmpty() ? weekday
+                    : weekday + (special ? " · " + d.tamilDate : "") + " · " + d.detail);
+            outlook[i][2].setTextColor(dimColor);
+        }
     }
 
     /** Level with the top-bar buttons, just left of them. */
@@ -181,13 +273,18 @@ final class TopStrip {
             greeting.setCompoundDrawablePadding(dp(8));
         }
 
-        List<DayCards.Occasion> today = DayCards.today(activity);
-        if (today.isEmpty()) {
+        DayCards.Day today = DayCards.outlook(activity).get(0);
+        // day_outlook: every occasion, and the Tamil date on an ordinary day; otherwise just the first occasion.
+        String todayText = outlook != null ? (today.occasions.isEmpty() ? today.tamilDate : names(today))
+                : today.occasions.isEmpty() ? "" : today.occasions.get(0).name;
+        if (todayText.isEmpty()) {
             occasion.setVisibility(View.GONE);
         } else {
-            occasion.setText(activity.getString(R.string.day_card_chip, today.get(0).name));
+            occasion.setText(activity.getString(R.string.day_card_chip, todayText));
             occasion.setVisibility(View.VISIBLE);
         }
+
+        updateOutlook();
 
         Feeds.Weather w = Feeds.weather(activity);
         if (w != null) {
