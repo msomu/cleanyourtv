@@ -33,7 +33,7 @@
     <!-- This fork: the weather (Open-Meteo, at latitude/longitude below), the Nifty 50 and the S&P 500 at the top
          right of Home, a sun or moon before the greeting, and the light theme from sunrise to sunset. -->
     <bool name="top_strip">true</bool>
-    <!-- This fork: the Tamil calendar (festivals, virathams, birthdays, else the Tamil date) for three days: today in
+    <!-- This fork: the Tamil calendar (festivals, virathams, birthdays) for three days, ordinary ones left out: today in
          the chip, tomorrow and the day after in a panel on Home, and all three in every second card of the showcase
          screensaver. Needs top_strip and latitude/longitude. false: today's chip alone. -->
     <bool name="day_outlook">false</bool>

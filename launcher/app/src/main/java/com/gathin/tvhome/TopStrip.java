@@ -186,13 +186,14 @@ final class TopStrip {
         for (int i = 0; i < outlook.length && i + 1 < days.size(); i++) {
             DayCards.Day d = days.get(i + 1);
             String names = names(d);
-            boolean special = names.length() > 0;
+            // An ordinary day has no row at all.
+            ((View) outlook[i][0].getParent()).setVisibility(names.isEmpty() ? View.GONE : View.VISIBLE);
+            if (names.isEmpty()) continue;
             String weekday = d.date.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH));
             outlook[i][0].setTextColor(dimColor);
-            outlook[i][1].setText(special ? names : d.tamilDate.isEmpty() ? weekday : d.tamilDate);
-            outlook[i][1].setTextColor(special ? (light ? 0xFF8A4B00 : 0xFFFFD08A) : textColor);
-            outlook[i][2].setText(d.tamilDate.isEmpty() ? weekday
-                    : weekday + (special ? " · " + d.tamilDate : "") + " · " + d.detail);
+            outlook[i][1].setText(names);
+            outlook[i][1].setTextColor(light ? 0xFF8A4B00 : 0xFFFFD08A);
+            outlook[i][2].setText(d.tamilDate.isEmpty() ? weekday : weekday + " · " + d.tamilDate + " · " + d.detail);
             outlook[i][2].setTextColor(dimColor);
         }
     }
@@ -274,9 +275,8 @@ final class TopStrip {
         }
 
         DayCards.Day today = DayCards.outlook(activity).get(0);
-        // day_outlook: every occasion, and the Tamil date on an ordinary day; otherwise just the first occasion.
-        String todayText = outlook != null ? (today.occasions.isEmpty() ? today.tamilDate : names(today))
-                : today.occasions.isEmpty() ? "" : today.occasions.get(0).name;
+        // day_outlook: every occasion; otherwise just the first. An ordinary day has no chip.
+        String todayText = today.occasions.isEmpty() ? "" : outlook != null ? names(today) : today.occasions.get(0).name;
         if (todayText.isEmpty()) {
             occasion.setVisibility(View.GONE);
         } else {
