@@ -33,6 +33,13 @@
     <!-- This fork: the weather (Open-Meteo, at latitude/longitude below), the Nifty 50 and the S&P 500 at the top
          right of Home, a sun or moon before the greeting, and the light theme from sunrise to sunset. -->
     <bool name="top_strip">true</bool>
+    <!-- This fork: the Tamil calendar (festivals, virathams, birthdays) for three days, ordinary ones left out: today in
+         the chip, tomorrow and the day after in a panel on Home, and all three in every second card of the showcase
+         screensaver. Needs top_strip and latitude/longitude. false: today's chip alone. -->
+    <bool name="day_outlook">false</bool>
+    <!-- Family birthdays for the day cards, every year: "MM-DD|Name". Empty by default; keep real ones in a
+         git-ignored personal.xml. -->
+    <string-array name="birthdays" translatable="false" />
     <!-- This fork: a morning song first in Continue watching from 06:00 to 10:00 (MorningSong), until it is played or
          something else has been watched for over 15 minutes that morning. OK plays it in YouTube. -->
     <bool name="morning_song">false</bool>
@@ -316,6 +323,9 @@
     <!-- Inputs, Wi-Fi and Settings folded into one round gear at the top right, like Google TV: OK drops a menu
          with the three, hold OK keeps the launcher menu. Off by default; a theme can set "top_menu": true. -->
     <bool name="top_menu">false</bool>
+    <!-- Only Inputs folded into the gear: OK on it drops a menu with Inputs, Reorder and Settings, and Wi-Fi keeps
+         its own pill. Needs show_inputs_pill; top_menu wins when both are on. Off by default. -->
+    <bool name="inputs_in_settings">false</bool>
     <!-- A direct Launcher settings action instead of TV Settings in the header (or top_menu).
          Off by default; a theme can set "launcher_settings_button": true. -->
     <bool name="launcher_settings_button">false</bool>

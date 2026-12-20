@@ -441,9 +441,20 @@ public class ShowcaseDream extends DreamService {
         if (!running) return;
         int n = slot++;
         // Today's occasion (Pradosham, a festival) comes first, then every fourth card; a tweet every third.
-        List<DayCards.Occasion> occasions = DayCards.today(this);
-        if (!occasions.isEmpty() && n % 4 == 0) {
-            showOccasion(occasions.get(occasionAt++ % occasions.size()));
+        // With day_outlook, tomorrow's and the day after's too, every second card.
+        List<DayCards.Day> days = DayCards.outlook(this);
+        List<DayCards.Occasion> occasions = new ArrayList<>();
+        List<Integer> titles = new ArrayList<>();
+        int[] title = {R.string.day_card_title, R.string.day_card_title_tomorrow, R.string.day_card_title_after};
+        for (int i = 0; i < days.size(); i++) {
+            for (DayCards.Occasion o : days.get(i).occasions) {
+                occasions.add(o);
+                titles.add(title[i]);
+            }
+        }
+        if (!occasions.isEmpty() && n % (days.size() > 1 ? 2 : 4) == 0) {
+            int at = occasionAt++ % occasions.size();
+            showOccasion(occasions.get(at), titles.get(at));
             main.postDelayed(nextQuote, QUOTE_MS);
             return;
         }
@@ -582,11 +593,11 @@ public class ShowcaseDream extends DreamService {
     }
 
     /** "Today is Pradosham", the wish, and the day's picture (Sivan for Pradosham) as a coloured sketch. */
-    private void showOccasion(DayCards.Occasion o) {
+    private void showOccasion(DayCards.Occasion o, int titleRes) {
         hide(tweetCard);
         quoteCard.animate().cancel();
         quoteCard.animate().alpha(0f).setDuration(quoteCard.getAlpha() > 0 ? 450 : 0).withEndAction(() -> {
-            quoteText.setText(getString(R.string.day_card_title, o.name));
+            quoteText.setText(getString(titleRes, o.name));
             quoteWho.setText(o.wish);
             quoteWho.setTextColor(0xFFFFD08A);
             quoteCredit.setText("");
