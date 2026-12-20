@@ -22,12 +22,15 @@ import java.util.concurrent.Executors;
  * weather for one place (config.xml latitude/longitude, weather_city). Fetched only while something is on screen
  * that shows them, at most every MARKET_MS / WEATHER_MS, and cached in preferences so a cold start shows the last
  * reading at once. Quotes come from CNBC's quote service (one request for both indices, delayed like any free
- * feed), with Yahoo's chart API as a fallback; the weather from Open-Meteo. None of them needs an account or key.
+ * feed), with Yahoo's chart API as a fallback; the weather from Open-Meteo; with chennai_gold on, the day's gold rate
+ * in Chennai from livechennai.com. None of them needs an account or key.
  */
 final class Feeds {
     private static final String TAG = "Feeds";
     static final long MARKET_MS = 15 * 60 * 1000L;
     static final long WEATHER_MS = 30 * 60 * 1000L;
+    static final long GOLD_MS = 60 * 60 * 1000L;
+    private static final long GOLD_MAX_AGE_DAYS = 3;
     private static final long RETRY_MS = 3 * 60 * 1000L;
     private static final String UA = "Mozilla/5.0 (Linux; Android 9; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) "
             + "Chrome/120 Safari/537.36";
@@ -101,17 +104,67 @@ final class Feeds {
         }
     }
 
+    /** Chennai's 22 carat gold rate for a day, rupees a gram, and the change from the rate before it. */
+    static final class Gold {
+        final java.time.LocalDate day;
+        final int perGram;
+        final int change;
+
+        Gold(java.time.LocalDate day, int perGram, int change) {
+            this.day = day;
+            this.perGram = perGram;
+            this.change = change;
+        }
+
+        String rate() { return String.format(Locale.US, "\u20B9%,d", perGram); }
+
+        /** "▲ 10" or "▼ 25"; empty when the rate has not moved. */
+        String move() { return change == 0 ? "" : (change > 0 ? "▲ " : "▼ ") + Math.abs(change); }
+    }
+
+    private static final java.util.regex.Pattern GOLD_ROW = java.util.regex.Pattern.compile(
+            "date-col\">\\s*(\\d{1,2}/\\w{3}/\\d{4})\\s*</td>((?:\\s*<td[^>]*>\\s*<i[^>]*></i>\\s*[\\d,]+\\s*</td>){4})");
+    private static final java.util.regex.Pattern GOLD_CELL = java.util.regex.Pattern.compile("</i>\\s*([\\d,]+)");
+
+    /** The newest row of the rate table (24 carat 1 g and 8 g, then 22 carat 1 g and 8 g), or null if it looks wrong. */
+    static Gold parseGold(String html) {
+        java.util.regex.Matcher row = GOLD_ROW.matcher(html);
+        java.time.LocalDate day = null;
+        int today = 0;
+        while (row.find()) {
+            java.util.regex.Matcher cell = GOLD_CELL.matcher(row.group(2));
+            int[] v = new int[4];
+            for (int i = 0; i < 4 && cell.find(); i++) v[i] = Integer.parseInt(cell.group(1).replace(",", ""));
+            if (v[2] <= 0 || v[2] >= v[0] || v[3] != v[2] * 8) return null;   // not the table we know
+            if (day != null) return new Gold(day, today, today - v[2]);
+            day = java.time.LocalDate.parse(row.group(1), java.time.format.DateTimeFormatter.ofPattern("d/MMM/yyyy", Locale.ENGLISH));
+            today = v[2];
+        }
+        return day == null ? null : new Gold(day, today, 0);
+    }
+
+    /** The last gold rate read, or null when chennai_gold is off or the rate is more than a few days old. */
+    static Gold gold(Context c) {
+        SharedPreferences p = prefs(c);
+        if (!c.getResources().getBoolean(R.bool.chennai_gold) || !p.contains("gold_day")) return null;
+        java.time.LocalDate day = java.time.LocalDate.ofEpochDay(p.getLong("gold_day", 0));
+        if (day.isBefore(java.time.LocalDate.now().minusDays(GOLD_MAX_AGE_DAYS))) return null;
+        return new Gold(day, p.getInt("gold_rate", 0), p.getInt("gold_change", 0));
+    }
+
     private static SharedPreferences prefs(Context c) {
         return c.getApplicationContext().getSharedPreferences("feeds", Context.MODE_PRIVATE);
     }
 
-    /** The last quotes read, NIFTY 50 first; empty before the first successful read. */
+    /** The last quotes read, NIFTY 50 first, then the S&P 500 unless show_spx is off; empty before the first read. */
     static List<Quote> quotes(Context c) {
         List<Quote> out = new ArrayList<>();
         String raw = prefs(c).getString("quotes", "");
+        boolean spx = c.getResources().getBoolean(R.bool.show_spx);
         for (String line : raw.split("\n")) {
             String[] f = line.split("\t");
             if (f.length < 3) continue;
+            if (!spx && f[0].startsWith("S&P")) continue;
             try {
                 out.add(new Quote(f[0], f[1], Double.parseDouble(f[2]), f.length > 3 ? Long.parseLong(f[3]) : 0));
             } catch (NumberFormatException ignored) {
@@ -154,6 +207,19 @@ final class Feeds {
                             .putFloat("wx_min", (float) w.minC).putInt("wx_code", w.code).putBoolean("wx_day", w.isDay)
                             .putLong("wx_at", now).apply();
                     changed = true;
+                }
+            }
+            if (app.getResources().getBoolean(R.bool.chennai_gold) && now - p.getLong("gold_at", 0) > GOLD_MS
+                    && now - p.getLong("gold_try", 0) > RETRY_MS) {
+                p.edit().putLong("gold_try", now).apply();
+                try {
+                    Gold g = parseGold(get("https://www.livechennai.com/gold_silverrate.asp"));
+                    if (g == null) throw new java.io.IOException("no rate table");
+                    p.edit().putLong("gold_day", g.day.toEpochDay()).putInt("gold_rate", g.perGram)
+                            .putInt("gold_change", g.change).putLong("gold_at", now).apply();
+                    changed = true;
+                } catch (Exception e) {
+                    Log.w(TAG, "gold: " + e);
                 }
             }
             if (Festivals.refresh(app)) changed = true;   // weekly; the day cards read it

@@ -33,10 +33,23 @@
     <!-- This fork: the weather (Open-Meteo, at latitude/longitude below), the Nifty 50 and the S&P 500 at the top
          right of Home, a sun or moon before the greeting, and the light theme from sunrise to sunset. -->
     <bool name="top_strip">true</bool>
+    <!-- This fork: false leaves the S and P 500 out, on Home and in the showcase. -->
+    <bool name="show_spx">true</bool>
+    <!-- This fork: Chennai's 22 carat gold rate, rupees a gram, before the indices. Needs top_strip. -->
+    <bool name="chennai_gold">false</bool>
+    <!-- Icons for the gold rate, the Nifty and the S and P 500, shown in place of their names on Home and before them in the
+         showcase. None by default (names show): your own files go in src/release/res/drawable, as for the moons below. -->
+    <drawable name="market_gold">@android:color/transparent</drawable>
+    <drawable name="market_nifty">@android:color/transparent</drawable>
+    <drawable name="market_spx">@android:color/transparent</drawable>
     <!-- This fork: the Tamil calendar (festivals, virathams, birthdays) for three days, ordinary ones left out: today in
          the chip, tomorrow and the day after in a panel on Home, and all three in every second card of the showcase
          screensaver. Needs top_strip and latitude/longitude. false: today's chip alone. -->
     <bool name="day_outlook">false</bool>
+    <!-- The moons day_outlook draws before "Pournami" and "Amavasai". None by default: put your own moon_full.xml and
+         moon_new.xml in src/release/res/drawable, which is git-ignored. -->
+    <drawable name="moon_full">@android:color/transparent</drawable>
+    <drawable name="moon_new">@android:color/transparent</drawable>
     <!-- Family birthdays for the day cards, every year: "MM-DD|Name". Empty by default; keep real ones in a
          git-ignored personal.xml. -->
     <string-array name="birthdays" translatable="false" />
