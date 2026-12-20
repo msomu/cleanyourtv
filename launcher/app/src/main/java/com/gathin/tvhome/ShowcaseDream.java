@@ -57,9 +57,9 @@ import java.util.concurrent.Executors;
  */
 public class ShowcaseDream extends DreamService {
     private static final String TAG = "ShowcaseDream";
-    private static final long PHOTO_MS = 40_000;
+    private static final long PHOTO_MS = 180_000;
     private static final long FADE_MS = 2_200;
-    private static final long QUOTE_MS = 25_000;
+    private static final long QUOTE_MS = 60_000;
     private static final long TICK_MS = 60_000;
     private static final String UA = "TvHomeScreensaver/1.0 (personal Android TV launcher)";
 
@@ -70,6 +70,7 @@ public class ShowcaseDream extends DreamService {
     private File cacheDir;
 
     private final ImageView[] photo = new ImageView[2];
+    private final ValueAnimator[] drifts = new ValueAnimator[2];
     private int front = -1;
     private FrameLayout content;
     private TextView photoCredit;
@@ -161,6 +162,7 @@ public class ShowcaseDream extends DreamService {
         main.removeCallbacksAndMessages(null);
         if (breathing != null) breathing.cancel();
         for (ImageView v : photo) if (v != null) v.animate().cancel();
+        for (ValueAnimator d : drifts) if (d != null) d.cancel();
     }
 
     private int dp(float v) { return Math.round(v * density); }
@@ -412,6 +414,7 @@ public class ShowcaseDream extends DreamService {
             in.setTranslationY(-dy + 2 * dy * f);
         });
         drift.start();
+        drifts[back] = drift;
         if (front >= 0) {
             ImageView out = photo[front];
             out.animate().alpha(0f).setStartDelay(FADE_MS / 2).setDuration(FADE_MS).withEndAction(() -> {
