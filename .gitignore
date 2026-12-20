@@ -24,3 +24,5 @@ launcher/replay_pid*.log
 
 # continue-watching fork: this household's names, location and scheduled cards (release-only overrides)
 launcher/app/src/release/res/values/personal.xml
+# and its licensed icons, which must never be published
+launcher/app/src/release/res/drawable/

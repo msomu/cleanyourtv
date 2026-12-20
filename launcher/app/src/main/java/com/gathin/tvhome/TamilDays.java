@@ -85,16 +85,28 @@ final class TamilDays {
         return star(d, zone, sun(d, lat, lon, zone, 0));
     }
 
-    /** "Margazhi 5", for the line every day has. */
+    /** "5 Margazhi", for the line every day has. */
     static String date(LocalDate d, double lat, double lon, ZoneId zone) {
-        return MONTHS[month(d, lat, lon, zone)] + " " + dayOfMonth(d, lat, lon, zone);
+        return dayOfMonth(d, lat, lon, zone) + " " + MONTHS[month(d, lat, lon, zone)];
     }
 
-    /** "Valarpirai Ekadasi · Aswini": the tithi and the star at sunrise. */
-    static String tithiAndStar(LocalDate d, double lat, double lon, ZoneId zone) {
+    /**
+     * "Ekadasi", "Ashtami", "Amavasai": the tithi at sunrise, as daily calendars name the day; the full and new moon
+     * on the day they are kept, so the line never disagrees with that day's occasion.
+     */
+    static String tithi(LocalDate d, double lat, double lon, ZoneId zone) {
+        if (DayCards.isPournami(d, lat, lon, zone)) return "Pournami";
+        if (DayCards.isAmavasai(d, zone)) return "Amavasai";
         int t = Panchang.tithiAtSunrise(d, lat, lon, zone);
-        String tithi = t == 15 ? "Pournami" : t == 30 ? "Amavasai"
-                : (t < 15 ? "Valarpirai " : "Theipirai ") + TITHIS[(t - 1) % 15];
+        return t == 15 ? "Pournami" : t == 30 ? "Amavasai" : TITHIS[(t - 1) % 15];
+    }
+
+    /** "Valarpirai Ekadasi · Aswini": the tithi with its half of the month, and the star at sunrise. */
+    static String tithiAndStar(LocalDate d, double lat, double lon, ZoneId zone) {
+        String tithi = tithi(d, lat, lon, zone);
+        if (!tithi.equals("Pournami") && !tithi.equals("Amavasai")) {
+            tithi = (Panchang.tithiAtSunrise(d, lat, lon, zone) < 15 ? "Valarpirai " : "Theipirai ") + tithi;
+        }
         return tithi + " · " + STARS[starAtSunrise(d, lat, lon, zone) - 1];
     }
 

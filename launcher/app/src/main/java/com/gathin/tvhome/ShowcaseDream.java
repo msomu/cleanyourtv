@@ -92,6 +92,7 @@ public class ShowcaseDream extends DreamService {
     private int photoAt, quoteAt, ticks;
     private String lastWho = "";
     private int slot, occasionAt;
+    private TextView tamil;
     /** Wikiquote fetches wait between pages, so they get their own thread instead of holding up the photos. */
     private final ExecutorService feed = Executors.newSingleThreadExecutor();
     private boolean running;
@@ -208,7 +209,16 @@ public class ShowcaseDream extends DreamService {
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
         dlp.topMargin = dp(10);
         dlp.leftMargin = dp(4);
+        if (getResources().getBoolean(R.bool.day_outlook)) TopStrip.smallMonth(date);
         clock.addView(date, dlp);
+        tamil = new TextView(this);
+        style(tamil, 17, R.string.font_regular, 0xCCFFFFFF);
+        tamil.setLetterSpacing(0.14f);
+        tamil.setAllCaps(true);
+        tamil.setVisibility(View.GONE);
+        LinearLayout.LayoutParams tamilLp = new LinearLayout.LayoutParams(dlp);
+        tamilLp.topMargin = dp(4);
+        clock.addView(tamil, tamilLp);
         content.addView(clock, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
 
         // Weather and markets, top right.
@@ -320,6 +330,10 @@ public class ShowcaseDream extends DreamService {
     // ---- weather and markets ---------------------------------------------------------------------
 
     private void updateCards() {
+        DayCards.Day today = DayCards.outlook(this).get(0);
+        boolean showTamil = getResources().getBoolean(R.bool.day_outlook) && !today.tamilDate.isEmpty();
+        tamil.setVisibility(showTamil ? View.VISIBLE : View.GONE);
+        if (showTamil) tamil.setText(TopStrip.tamilLine(today, tamil, 0xFFFFD08A));
         Feeds.Weather w = Feeds.weather(this);
         if (w != null) {
             wxIcon.setImageResource(w.icon());
@@ -332,34 +346,45 @@ public class ShowcaseDream extends DreamService {
         }
         markets.removeAllViews();
         List<Feeds.Quote> q = Feeds.quotes(this);
-        markets.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+        Feeds.Gold gold = Feeds.gold(this);
+        markets.setVisibility(q.isEmpty() && gold == null ? View.GONE : View.VISIBLE);
+        if (gold != null) {
+            addMarket(R.drawable.market_gold, 0xFFFFD08A, getString(R.string.gold_label), gold.rate(), gold.move(), gold.change > 0);
+        }
         for (int i = 0; i < q.size(); i++) {
             Feeds.Quote x = q.get(i);
-            TextView name = new TextView(this);
-            style(name, 12, R.string.font_medium, 0x99FFFFFF);
-            name.setLetterSpacing(0.14f);
             android.text.SpannableStringBuilder label = new android.text.SpannableStringBuilder("● " + x.name);
             label.setSpan(new android.text.style.ForegroundColorSpan(x.live(System.currentTimeMillis()) ? TopStrip.LIVE
                     : TopStrip.CLOSED), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            name.setText(label);
-            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
-            if (i > 0) nlp.topMargin = dp(12);
-            markets.addView(name, nlp);
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.BOTTOM);
-            TextView value = new TextView(this);
-            style(value, 22, R.string.font_regular, 0xFFFFFFFF);
-            value.setText(x.last);
-            row.addView(value);
-            TextView change = new TextView(this);
-            style(change, 15, R.string.font_medium, x.up() ? TopStrip.UP : TopStrip.DOWN);
-            change.setText((x.up() ? "▲ " : "▼ ") + x.pct());
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
-            clp.leftMargin = dp(10);
-            clp.bottomMargin = dp(2);
-            row.addView(change, clp);
-            markets.addView(row);
+            addMarket(x.name.startsWith("NIFTY") ? R.drawable.market_nifty : R.drawable.market_spx, 0xD9FFFFFF, label, x.last, (x.up() ? "▲ " : "▼ ") + x.pct(), x.up());
         }
+    }
+
+    /** One figure on the markets card: its name, then the value and how far it has moved. */
+    private void addMarket(int iconRes, int iconColor, CharSequence label, String last, String move, boolean up) {
+        TextView name = new TextView(this);
+        style(name, 12, R.string.font_medium, 0x99FFFFFF);
+        name.setLetterSpacing(0.14f);
+        name.setText(label);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
+        if (markets.getChildCount() > 0) nlp.topMargin = dp(12);
+        markets.addView(name, nlp);
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.BOTTOM);
+        TextView value = new TextView(this);
+        style(value, 22, R.string.font_regular, 0xFFFFFFFF);
+        value.setText(last);
+        CharSequence icon = TopStrip.icon(value, iconRes, iconColor, 1f);
+        if (icon != null) value.setText(new android.text.SpannableStringBuilder(icon).append("  ").append(last));
+        row.addView(value);
+        TextView change = new TextView(this);
+        style(change, 15, R.string.font_medium, up ? TopStrip.UP : TopStrip.DOWN);
+        change.setText(move);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+        clp.leftMargin = dp(10);
+        clp.bottomMargin = dp(2);
+        row.addView(change, clp);
+        markets.addView(row);
     }
 
     // ---- photos ----------------------------------------------------------------------------------
@@ -597,7 +622,7 @@ public class ShowcaseDream extends DreamService {
         hide(tweetCard);
         quoteCard.animate().cancel();
         quoteCard.animate().alpha(0f).setDuration(quoteCard.getAlpha() > 0 ? 450 : 0).withEndAction(() -> {
-            quoteText.setText(getString(titleRes, o.name));
+            quoteText.setText(TopStrip.withMoon(getString(titleRes, o.name), quoteText, 0xFFFFD08A));
             quoteWho.setText(o.wish);
             quoteWho.setTextColor(0xFFFFD08A);
             quoteCredit.setText("");

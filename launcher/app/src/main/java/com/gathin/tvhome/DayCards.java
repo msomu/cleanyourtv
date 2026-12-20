@@ -35,12 +35,13 @@ final class DayCards {
     /** One day of the outlook: its date, the Tamil date and tithi line (empty without a place), and its occasions. */
     static final class Day {
         final LocalDate date;
-        final String tamilDate, detail;
+        final String tamilDate, tithi, detail;
         final List<Occasion> occasions;
 
-        Day(LocalDate date, String tamilDate, String detail, List<Occasion> occasions) {
+        Day(LocalDate date, String tamilDate, String tithi, String detail, List<Occasion> occasions) {
             this.date = date;
             this.tamilDate = tamilDate;
+            this.tithi = tithi;
             this.detail = detail;
             this.occasions = occasions;
         }
@@ -58,7 +59,7 @@ final class DayCards {
         if (d.equals(cachedDay) && calendar == cachedCalendar && cached != null) return cached;
         boolean three = c.getResources().getBoolean(R.bool.day_outlook);
         List<Day> days = new ArrayList<>();
-        for (int i = 0; i < (three ? 3 : 1); i++) days.add(three ? full(c, d.plusDays(i)) : new Day(d, "", "", plain(c, d)));
+        for (int i = 0; i < (three ? 3 : 1); i++) days.add(three ? full(c, d.plusDays(i)) : new Day(d, "", "", "", plain(c, d)));
         String[] birthdays = c.getResources().getStringArray(R.array.birthdays);
         for (Day day : days) day.occasions.addAll(0, birthdays(day.date, birthdays));
         cachedDay = d;
@@ -92,9 +93,10 @@ final class DayCards {
             more.addAll(lunar(d, lat, lon, zone));
             more.addAll(TamilDays.regular(d, lat, lon, zone));
             for (Occasion o : more) if (!TamilDays.covered(o.key, out)) out.add(o);
-            return new Day(d, TamilDays.date(d, lat, lon, zone), TamilDays.tithiAndStar(d, lat, lon, zone), out);
+            return new Day(d, TamilDays.date(d, lat, lon, zone), TamilDays.tithi(d, lat, lon, zone),
+                    TamilDays.tithiAndStar(d, lat, lon, zone), out);
         } catch (RuntimeException noPlace) {
-            return new Day(d, "", "", out);
+            return new Day(d, "", "", "", out);
         }
     }
 

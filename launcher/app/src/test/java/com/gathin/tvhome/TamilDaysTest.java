@@ -34,10 +34,22 @@ public class TamilDaysTest {
 
     /** ishvaram.com/tamil-calendar, December 2026. */
     @Test public void tamilDates() {
-        assertEquals("Margazhi 5", tamil("2026-12-20"));
-        assertEquals("Margazhi 9", tamil("2026-12-24"));
-        assertEquals("Margazhi 30", tamil("2027-01-14"));
-        assertEquals("Thai 1", tamil("2027-01-15"));
+        assertEquals("5 Margazhi", tamil("2026-12-20"));
+        assertEquals("9 Margazhi", tamil("2026-12-24"));
+        assertEquals("30 Margazhi", tamil("2027-01-14"));
+        assertEquals("1 Thai", tamil("2027-01-15"));
+    }
+
+    private static String tithi(String d) { return TamilDays.tithi(day(d), LAT, LON, IST); }
+
+    /** The same calendar's tithis, except that the full and new moon are named on the day they are kept. */
+    @Test public void tithis() {
+        assertEquals("Navami", tithi("2026-12-18"));
+        assertEquals("Ekadasi", tithi("2026-12-20"));
+        assertEquals("Pournami", tithi("2026-12-23"));
+        assertEquals("Ashtami", tithi("2026-12-31"));
+        assertEquals("Amavasai", tithi("2027-01-07"));
+        assertEquals("Theipirai Ashtami", TamilDays.tithiAndStar(day("2026-12-31"), LAT, LON, IST).split(" · ")[0]);
     }
 
     /** drikpanchang.com/tamil/tamil-calendar.html, 2026 and 2027. */

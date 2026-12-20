@@ -32,6 +32,7 @@ final class TopStrip {
     static final int LIVE = 0xFF34C759;
     static final int CLOSED = 0xFF8E8E93;
     private static final long TICK_MS = 60 * 1000L;
+    private static final float MONTH_SIZE = 0.8f;
 
     private final Activity activity;
     private final TextView greeting;
@@ -180,6 +181,51 @@ final class TopStrip {
         return names.toString();
     }
 
+    /** "Ekadasi 5 Margazhi", worded like "Sunday 20 December" above it, with the month a little smaller. */
+    static CharSequence tamilLine(DayCards.Day d, TextView view, int gold) {
+        SpannableStringBuilder line = new SpannableStringBuilder(withMoon(d.tithi + " " + d.tamilDate, view, gold));
+        int month = android.text.TextUtils.lastIndexOf(line, ' ') + 1;
+        line.setSpan(new android.text.style.RelativeSizeSpan(MONTH_SIZE), month, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return line;
+    }
+
+    /** The clock's date with its month a little smaller too. The clock keeps a format's spans. */
+    static void smallMonth(android.widget.TextClock date) {
+        CharSequence format = date.getFormat12Hour();
+        int at = format == null ? -1 : format.toString().indexOf("MMM");
+        if (at < 0 || format instanceof Spanned) return;
+        int end = at;
+        while (end < format.length() && format.charAt(end) == 'M') end++;
+        SpannableStringBuilder small = new SpannableStringBuilder(format);
+        small.setSpan(new android.text.style.RelativeSizeSpan(MONTH_SIZE), at, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        date.setFormat12Hour(small);
+        date.setFormat24Hour(small);
+    }
+
+    /** The text with a moon before "Pournami" (gold) or "Amavasai" (an outline in the text's colour). */
+    static CharSequence withMoon(String text, TextView view, int gold) {
+        boolean full = text.contains("Pournami");
+        int at = text.indexOf(full ? "Pournami" : "Amavasai");
+        if (at < 0) return text;
+        CharSequence moon = icon(view, full ? R.drawable.moon_full : R.drawable.moon_new, full ? gold : view.getCurrentTextColor(), 1f);
+        return moon == null ? text : new SpannableStringBuilder(text).insert(at, " ").insert(at, moon);
+    }
+
+    /** An icon as text, scale times the view's text size, or null when this build has none (a transparent default). */
+    static CharSequence icon(TextView view, int res, int color, float scale) {
+        Drawable d = view.getContext().getDrawable(res);
+        if (d == null || d instanceof android.graphics.drawable.ColorDrawable) return null;
+        d = d.mutate();
+        d.setTint(color);
+        int size = Math.round(view.getTextSize() * scale);
+        d.setBounds(0, 0, size, size);
+        int align = android.os.Build.VERSION.SDK_INT >= 29 ? android.text.style.DynamicDrawableSpan.ALIGN_CENTER
+                : android.text.style.DynamicDrawableSpan.ALIGN_BASELINE;
+        SpannableStringBuilder out = new SpannableStringBuilder("\uFFFC");
+        out.setSpan(new android.text.style.ImageSpan(d, align), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return out;
+    }
+
     private void updateOutlook() {
         if (outlook == null) return;
         List<DayCards.Day> days = DayCards.outlook(activity);
@@ -191,8 +237,8 @@ final class TopStrip {
             if (names.isEmpty()) continue;
             String weekday = d.date.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH));
             outlook[i][0].setTextColor(dimColor);
-            outlook[i][1].setText(names);
             outlook[i][1].setTextColor(light ? 0xFF8A4B00 : 0xFFFFD08A);
+            outlook[i][1].setText(withMoon(names, outlook[i][1], light ? 0xFFC98200 : 0xFFFFD08A));
             outlook[i][2].setText(d.tamilDate.isEmpty() ? weekday : weekday + " · " + d.tamilDate + " · " + d.detail);
             outlook[i][2].setTextColor(dimColor);
         }
@@ -204,6 +250,19 @@ final class TopStrip {
         int[] at = new int[2], root = new int[2];
         topButtons.getLocationInWindow(at);
         ((View) occasion.getParent()).getLocationInWindow(root);
+        if (outlook != null) {
+            // Up to the date and the Tamil line beside the clock, whichever is longer today.
+            int edge = 0;
+            for (int id : new int[]{R.id.date, R.id.lunarDate}) {
+                TextView t = activity.findViewById(id);
+                if (t.getVisibility() != View.VISIBLE || t.getLayout() == null) continue;
+                int[] left = new int[2];
+                t.getLocationInWindow(left);
+                edge = Math.max(edge, left[0] + t.getPaddingLeft() + (int) Math.ceil(t.getLayout().getLineWidth(0)));
+            }
+            int room = Math.max(dp(120), at[0] - dp(18) - edge - dp(16));
+            if (edge > 0 && occasion.getMaxWidth() != room) occasion.setMaxWidth(room);
+        }
         float x = at[0] - root[0] - occasion.getWidth() - dp(18);
         float y = at[1] - root[1] + (topButtons.getHeight() - occasion.getHeight()) / 2f;
         if (occasion.getX() != x) occasion.setX(x);
@@ -275,6 +334,14 @@ final class TopStrip {
         }
 
         DayCards.Day today = DayCards.outlook(activity).get(0);
+        if (outlook != null) {
+            // The Tamil date and tithi every day, on the lunar line under the date: quiet, and clear of the chip.
+            TextView tamil = activity.findViewById(R.id.lunarDate);
+            tamil.setTextColor(((TextView) activity.findViewById(R.id.date)).getCurrentTextColor());   // day and night
+            tamil.setText(tamilLine(today, tamil, light ? 0xFFC98200 : 0xFFFFD08A));
+            smallMonth(activity.findViewById(R.id.date));
+            tamil.setVisibility(today.tamilDate.isEmpty() ? View.GONE : View.VISIBLE);
+        }
         // day_outlook: every occasion; otherwise just the first. An ordinary day has no chip.
         String todayText = today.occasions.isEmpty() ? "" : outlook != null ? names(today) : today.occasions.get(0).name;
         if (todayText.isEmpty()) {
@@ -304,32 +371,60 @@ final class TopStrip {
         }
 
         List<Feeds.Quote> quotes = Feeds.quotes(activity);
-        if (quotes.isEmpty()) {
+        Feeds.Gold gold = Feeds.gold(activity);
+        if (quotes.isEmpty() && gold == null) {
             markets.setVisibility(View.GONE);
             return;
         }
-        markets.setText(format(quotes, dimColor, textColor, "     ", true));
+        SpannableStringBuilder line = new SpannableStringBuilder();
+        if (gold != null) {
+            CharSequence ingots = icon(markets, R.drawable.market_gold, light ? 0xFFC98200 : 0xFFFFD08A, 1.2f);
+            if (ingots == null) {
+                // Beside the greeting there is room for a third name only without the indices' paise and cents.
+                List<Feeds.Quote> whole = new java.util.ArrayList<>();
+                for (Feeds.Quote q : quotes) whole.add(new Feeds.Quote(q.name, q.last.replaceAll("\\.\\d+$", ""), q.changePct, q.at));
+                quotes = whole;
+            }
+            ((LinearLayout.LayoutParams) markets.getLayoutParams()).leftMargin = dp(14);
+            line.append(ingots != null ? ingots : "GOLD");
+            line.setSpan(new ForegroundColorSpan(dimColor), 0, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int v = line.length();
+            line.append("  ").append(gold.rate());
+            line.setSpan(new ForegroundColorSpan(textColor), v, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (gold.change != 0) {
+                int m = line.length();
+                line.append("  ").append(gold.move());
+                line.setSpan(new ForegroundColorSpan(gold.change > 0 ? UP : DOWN), m, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            if (!quotes.isEmpty()) line.append("    ");
+        }
+        markets.setText(line.append(format(quotes, dimColor, textColor, gold != null ? "    " : "     ", markets)));
         markets.setVisibility(View.VISIBLE);
     }
 
     /** "NIFTY 50  23,810.85  ▲ 1.58%   S&P 500  7,541.40  ▼ 0.51%": the change in green or red. */
     static SpannableStringBuilder format(List<Feeds.Quote> quotes, int nameColor, int valueColor, String gap) {
-        return format(quotes, nameColor, valueColor, gap, false);
+        return format(quotes, nameColor, valueColor, gap, null);
     }
 
-    /** short: "NIFTY" and "S&P" for the crowded top bar. */
-    static SpannableStringBuilder format(List<Feeds.Quote> quotes, int nameColor, int valueColor, String gap, boolean shortNames) {
+    /** bar: the crowded top bar, which has an icon for each index (green while it trades), or else "NIFTY" and "S&P". */
+    static SpannableStringBuilder format(List<Feeds.Quote> quotes, int nameColor, int valueColor, String gap, TextView bar) {
         SpannableStringBuilder s = new SpannableStringBuilder();
         long now = System.currentTimeMillis();
         for (Feeds.Quote q : quotes) {
             if (s.length() > 0) s.append(gap);
+            CharSequence icon = bar == null ? null : icon(bar, q.name.startsWith("NIFTY") ? R.drawable.market_nifty
+                    : R.drawable.market_spx, q.live(now) ? LIVE : nameColor, 1.2f);
             int dot = s.length();
-            s.append("● ");   // green while the market trades and the quote is fresh, grey otherwise
-            s.setSpan(new ForegroundColorSpan(q.live(now) ? LIVE : CLOSED), dot, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            s.setSpan(new android.text.style.RelativeSizeSpan(0.85f), dot, dot + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            int a = s.length();
-            s.append(!shortNames ? q.name : q.name.startsWith("NIFTY") ? "NIFTY" : "S&P");
-            s.setSpan(new ForegroundColorSpan(nameColor), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (icon != null) s.append(icon);
+            else {
+                s.append("● ");   // green while the market trades and the quote is fresh, grey otherwise
+                s.setSpan(new ForegroundColorSpan(q.live(now) ? LIVE : CLOSED), dot, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                s.setSpan(new android.text.style.RelativeSizeSpan(0.85f), dot, dot + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                int a = s.length();
+                s.append(bar == null ? q.name : q.name.startsWith("NIFTY") ? "NIFTY" : "S&P");
+                s.setSpan(new ForegroundColorSpan(nameColor), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
             if (!q.last.isEmpty()) {
                 int v = s.length();
                 s.append("  ").append(q.last);
